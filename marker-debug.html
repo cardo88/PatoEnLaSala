@@ -33,7 +33,8 @@
 
       function status() {
         var out = [];
-        out.push('ventana ' + innerWidth + 'x' + innerHeight + ' ' + (screen.orientation ? screen.orientation.type : ''));
+        out.push('ventana ' + innerWidth + 'x' + innerHeight + ' ' + (screen.orientation ? screen.orientation.type : '') +
+          ' dpr=' + devicePixelRatio + ' pantalla=' + screen.width + 'x' + screen.height);
         Array.prototype.forEach.call(document.querySelectorAll('video'), function (v, i) {
           var r = v.getBoundingClientRect();
           out.push('video' + i + ': ' + v.videoWidth + 'x' + v.videoHeight +
@@ -82,5 +83,39 @@
     </a-marker>
     <a-entity camera></a-entity>
   </a-scene>
+
+  <!--
+    Parche de prueba. AR.js 3.4.8 crea el <video> con setAttribute('muted', ''), que no pone
+    video.muted en true: en movil el navegador bloquea el autoplay y el video queda pausado.
+    Su respaldo (reproducir al primer toque) tampoco funciona: el manejador usa `this`,
+    que dentro de un listener es <body> y no el objeto de AR.js.
+    Aca se fuerza muted + play(). Agregar ?nofix a la URL para desactivarlo y comparar.
+  -->
+  <script>
+    (function () {
+      if (/[?&]nofix\b/.test(location.search)) { console.log('PARCHE: desactivado (?nofix)'); return; }
+      var logged = false;
+      function kick(origen) {
+        var v = document.querySelector('video');
+        if (!v || !v.srcObject || !v.paused) return;
+        if (!v.muted) { v.muted = true; console.log('PARCHE: video.muted era false, forzado a true'); }
+        v.playsInline = true;
+        v.play().then(function () {
+          if (!logged) { logged = true; console.log('PARCHE: play() OK (' + origen + ')'); }
+        }).catch(function (e) {
+          console.log('PARCHE: play() fallo (' + origen + '): ' + e.name);
+        });
+      }
+      var tries = 0;
+      var timer = setInterval(function () {
+        kick('automatico');
+        var v = document.querySelector('video');
+        if ((v && v.srcObject && !v.paused) || ++tries > 100) clearInterval(timer);
+      }, 200);
+      ['touchend', 'click'].forEach(function (ev) {
+        document.addEventListener(ev, function () { kick('toque'); });
+      });
+    })();
+  </script>
 </body>
 </html>
