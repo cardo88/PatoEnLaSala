@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de camara</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    video { width: 100%; max-height: 50vh; background: #000; display: block; }
+    button { font-size: 18px; margin: 8px; padding: 8px 16px; }
+    pre { white-space: pre-wrap; font-size: 13px; padding: 8px; margin: 0; }
+  </style>
+</head>
+<body>
+  <video id="v" playsinline muted autoplay></video>
+  <button id="b">Iniciar camara (tap)</button>
+  <pre id="log"></pre>
+
+  <script>
+    const v = document.getElementById('v');
+    const out = document.getElementById('log');
+    const log = (m) => { out.textContent += m + '\n'; };
+
+    window.addEventListener('error', (e) => log('ERROR: ' + e.message));
+    window.addEventListener('unhandledrejection', (e) =>
+      log('PROMESA: ' + (e.reason && e.reason.name) + ': ' + (e.reason && e.reason.message)));
+
+    log('UA: ' + navigator.userAgent);
+    log('contexto seguro (HTTPS): ' + window.isSecureContext);
+    log('pantalla: ' + screen.width + 'x' + screen.height +
+        ' orientacion: ' + (screen.orientation ? screen.orientation.type : 'n/d'));
+    log('mediaDevices: ' + !!navigator.mediaDevices);
+
+    async function start(modo) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const s = stream.getVideoTracks()[0].getSettings();
+        log('[' + modo + '] getUserMedia OK: ' + s.width + 'x' + s.height + ' facing=' + s.facingMode);
+        v.srcObject = stream;
+        v.addEventListener('loadedmetadata', () =>
+          log('[' + modo + '] video: ' + v.videoWidth + 'x' + v.videoHeight), { once: true });
+        await v.play();
+        log('[' + modo + '] play() OK, paused=' + v.paused);
+        setTimeout(() => log('[' + modo + '] 2 s despues: paused=' + v.paused + ' readyState=' + v.readyState), 2000);
+      } catch (e) {
+        log('[' + modo + '] FALLO: ' + e.name + ': ' + e.message);
+      }
+    }
+
+    start('auto');
+    document.getElementById('b').addEventListener('click', () => start('boton'));
+  </script>
+</body>
+</html>
