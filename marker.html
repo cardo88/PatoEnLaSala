@@ -2,12 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Escala bloqueada: sin esto, Chrome de Android reduce el zoom para que entre el video de 640 px
+       y AR.js agranda video y canvas hasta saturar la memoria. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
   <title>Pato en la sala (marcador)</title>
+  <style>html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }</style>
   <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.8/aframe/build/aframe-ar.js"></script>
 </head>
-<body style="margin: 0; overflow: hidden;">
+<body>
   <a-scene embedded arjs vr-mode-ui="enabled: false">
     <a-marker preset="hiro">
       <a-entity
@@ -18,5 +21,27 @@
     </a-marker>
     <a-entity camera></a-entity>
   </a-scene>
+
+  <!-- AR.js 3.4.8 crea el <video> con setAttribute('muted', ''), que no pone video.muted en true:
+       los navegadores moviles bloquean el autoplay y el video queda pausado. Su respaldo (reproducir
+       al primer toque) tampoco funciona porque usa `this` dentro de un listener. Se fuerza muted + play(). -->
+  <script>
+    (function () {
+      function kick() {
+        var v = document.querySelector('video');
+        if (!v || !v.srcObject || !v.paused) return;
+        v.muted = true;
+        v.playsInline = true;
+        v.play().catch(function () {});
+      }
+      var tries = 0;
+      var timer = setInterval(function () {
+        kick();
+        var v = document.querySelector('video');
+        if ((v && v.srcObject && !v.paused) || ++tries > 100) clearInterval(timer);
+      }, 200);
+      ['touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, kick); });
+    })();
+  </script>
 </body>
 </html>
