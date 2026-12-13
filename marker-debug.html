@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
   <title>Pato en la sala (marcador, depuracion)</title>
+  <style>html, body { width: 100%; height: 100%; overflow: hidden; }</style>
 
   <!-- Panel de depuracion: captura consola y errores, y muestra el estado de video/canvas. -->
   <script>
@@ -34,7 +35,8 @@
       function status() {
         var out = [];
         out.push('ventana ' + innerWidth + 'x' + innerHeight + ' ' + (screen.orientation ? screen.orientation.type : '') +
-          ' dpr=' + devicePixelRatio + ' pantalla=' + screen.width + 'x' + screen.height);
+          ' dpr=' + devicePixelRatio + ' pantalla=' + screen.width + 'x' + screen.height +
+          ' zoom=' + (window.visualViewport ? visualViewport.scale.toFixed(2) : 'n/d'));
         Array.prototype.forEach.call(document.querySelectorAll('video'), function (v, i) {
           var r = v.getBoundingClientRect();
           out.push('video' + i + ': ' + v.videoWidth + 'x' + v.videoHeight +
@@ -72,7 +74,7 @@
   </script>
   <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.8/aframe/build/aframe-ar.js"></script>
 </head>
-<body style="margin: 0; overflow: hidden;">
+<body style="margin: 0; overflow: hidden; width: 100%; height: 100%;">
   <a-scene embedded arjs vr-mode-ui="enabled: false">
     <a-marker preset="hiro">
       <a-entity
